@@ -2,7 +2,7 @@ source(here::here("tests/r/load.R"))
 
 # statsmodels formulas have no offset(): the Python models pass log(t) as
 # `offset=`, or t as `exposure=`
-dat <- fread(here("tests/data/offset.csv"))
+dat <- fread(here("tests/data/offset.csv"), na.strings = c("NA", ""))
 
 mod <- glm(y ~ x + trt + offset(log(t)), data = dat, family = poisson)
 

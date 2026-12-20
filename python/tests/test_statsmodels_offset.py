@@ -10,6 +10,7 @@ import statsmodels.api as sm
 import statsmodels.formula.api as smf
 from polars.testing import assert_series_equal
 from statsmodels.discrete.discrete_model import GeneralizedPoisson
+from statsmodels.discrete.truncated_model import TruncatedLFPoisson
 from statsmodels.miscmodels.ordinal_model import OrderedModel
 
 from marginaleffects import avg_comparisons, avg_slopes, datagrid, predictions
@@ -128,3 +129,40 @@ def test_plot_holds_offset_at_mean():
     mod = smf.glm("y ~ x", d, family=poisson, offset=np.log(d["pop"])).fit()
     grid = dt_on_condition(mod, "x")
     np.testing.assert_allclose(grid["(offset)"], np.log(d["pop"]).mean())
+
+
+def test_data_column_named_offset_raises():
+    d = dat.assign(**{"(offset)": 1})
+    with pytest.raises(ValueError, match="marginaleffects uses"):
+        predictions(smf.glm("y ~ x", d, family=poisson, offset=d["off"]).fit())
+
+
+def test_gee_missing_rows():
+    d = dat.assign(g=np.arange(len(dat)) // 10)
+    d.loc[[2, 7], "x"] = np.nan
+    mod = smf.gee(
+        "y ~ x + trt", groups="g", data=d, family=poisson, offset=np.log(d["t"])
+    ).fit()
+    np.testing.assert_allclose(predictions(mod)["estimate"], mod.fittedvalues)
+
+
+def test_ordinal_gee_without_offset():
+    # statsmodels stores an offset of zeros for OrdinalGEE. Its predictions
+    # fail on main for another reason; its grid works.
+    d = dat.assign(g=np.arange(len(dat)) // 10, k=np.digitize(dat["x"], [-0.5, 0.5]))
+    mod = smf.ordinal_gee("k ~ trt", groups="g", data=d).fit()
+    assert datagrid(model=mod).height == 1
+
+
+def test_unmatched_offset_rows_raise():
+    # TruncatedLFPoisson drops rows of y = 0, which cannot be matched to the data
+    mod = TruncatedLFPoisson.from_formula("y ~ x", dat, truncation=0, **offset)
+    with pytest.raises(ValueError, match="could not match"):
+        predictions(mod.fit(disp=0))
+
+
+def test_newdata_with_missing_offset_raises():
+    mod = count_fits["glm offset"]()
+    grid = pl.DataFrame({"x": [0.0, 0.0], "trt": [0, 1], "(offset)": [0.0, None]})
+    with pytest.raises(ValueError, match="no missing value"):
+        predictions(mod, newdata=grid)

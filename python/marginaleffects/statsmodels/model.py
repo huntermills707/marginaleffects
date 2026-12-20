@@ -61,14 +61,15 @@ def _offset_columns(model):
     statsmodels stores the log of the exposure; the column holds the exposure
     itself, so that a grid holds it at its mean, and ``1`` means per unit.
     Models whose ``predict()`` lacks the keyword ignore it when fitting too
-    (OLS, MNLogit, Logit's exposure), so it is ignored here.
+    (OLS, MNLogit, Logit's exposure), so it is ignored here, as is an offset
+    of zeros (OrdinalGEE stores one even when none is given).
     """
     accepted = inspect.signature(model.model.predict).parameters
     nobs = np.shape(model.model.endog)[0]
     out = {}
     for keyword, column in OFFSET_COLUMNS.items():
         value = getattr(model.model, keyword, None)
-        if value is None or keyword not in accepted:
+        if value is None or keyword not in accepted or not np.any(value):
             continue
         # OrderedModel accepts a scalar offset.
         value = np.broadcast_to(np.asarray(value, dtype=float), (nobs,))
@@ -98,6 +99,12 @@ class ModelStatsmodels(ModelAbstract):
         vault.formula = model.model.formula
         vault.modeldata = ingest(model.model.data.frame)
         offsets = _offset_columns(model)
+        reserved = [x for x in offsets if x in vault.modeldata.columns]
+        if reserved:
+            raise ValueError(
+                f"The data has columns {reserved}, which marginaleffects uses "
+                "to store the offset and exposure of this model. Rename them."
+            )
         if offsets:
             # Keep the rows statsmodels fit, so that each has its offset. It
             # drops rows with missing values, in the offset too.
@@ -105,6 +112,17 @@ class ModelStatsmodels(ModelAbstract):
             if dropped is not None:
                 keep = np.delete(np.arange(vault.modeldata.height), dropped)
                 vault.modeldata = vault.modeldata[keep]
+            nobs = len(next(iter(offsets.values())))
+            if vault.modeldata.height != nobs:
+                # GEE drops rows with missing values itself, and does not
+                # record them.
+                vault.modeldata = fml.listwise_deletion(vault.formula, vault.modeldata)
+            if vault.modeldata.height != nobs:
+                raise ValueError(
+                    f"The offset or exposure of this {type(model.model).__name__} "
+                    f"model has {nobs} rows, and marginaleffects could not match "
+                    f"them to the {vault.modeldata.height} rows of its data."
+                )
             vault.modeldata = vault.modeldata.with_columns(
                 pl.Series(k, v) for k, v in offsets.items()
             )

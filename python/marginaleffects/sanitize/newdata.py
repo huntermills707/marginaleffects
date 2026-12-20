@@ -75,7 +75,8 @@ def sanitize_newdata(model, newdata, wts, by=None):
         predictors = model.find_predictors()
         # sklearn without known predictor names
         if predictors is not None:
-            predictors = newdata.select(predictors)
+            offsets = [x for x in model.find_offsets() if x in newdata.columns]
+            predictors = newdata.select([*predictors, *offsets])
             any_missing = any(predictors.select(pl.all().is_null().any()).row(0))
             if any_missing:
                 raise ValueError(
