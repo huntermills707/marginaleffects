@@ -17,6 +17,7 @@ Matching names imply matching user-facing semantics unless noted below.
 | Bootstrap/conformal inference | Yes | No | Planned |
 | Bayesian posterior draws | Yes | No | Planned |
 | Multiple imputation | Yes | No | Planned |
+| Offset in a grid | Variables in `offset()`, e.g. `datagrid(t = 1)` | Columns `(offset)` and `(exposure)` (statsmodels), e.g. `datagrid(**{"(exposure)": 1})` | statsmodels formulas have no `offset()`. A grid holds `(offset)` at its mean, so for `offset=np.log(t)` it holds `log(t)` at its mean, where R holds `t` at its mean; `exposure=t` matches R |
 
 Python-specific API differences should be added here before release so structural
 drift is not mistaken for an implementation bug.

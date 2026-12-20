@@ -63,6 +63,10 @@ def dt_on_condition(model, condition):
         elif variable_type in ["boolean", "binary"] and to_datagrid[key] is None:
             to_datagrid[key] = modeldata[key].unique().sort().to_list()
 
+    # An offset is held at its mean, even when it takes two values.
+    for column in model.find_offsets():
+        to_datagrid.setdefault(column, modeldata[column].mean())
+
     to_datagrid["newdata"] = modeldata
     dt = datagrid(**to_datagrid)
     return dt

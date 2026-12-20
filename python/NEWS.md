@@ -106,6 +106,10 @@ Performance:
 
 Bug fixes:
 
+* statsmodels models fit with `offset=` or `exposure=` returned every estimate
+  at offset 0 (exposure 1). The fitted offset and exposure are now kept in
+  columns `(offset)` and `(exposure)` of the model data, so each row keeps its
+  own, and a `datagrid()` holds them at their mean.
 * `"lift"` and custom comparisons of a factor with more than two levels
   averaged its contrasts together, because they shared one label.
 * Boolean variables ignored requests for reversed contrasts, such as

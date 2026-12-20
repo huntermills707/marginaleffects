@@ -115,6 +115,10 @@ class ModelAbstract(ModelValidation, ABC):
     def set_variable_type(self, name, value):
         self.vault.variables_type[name] = value
 
+    def find_offsets(self) -> list[str]:
+        """Columns of the model data which carry an offset, not in the formula."""
+        return []
+
     def find_variables(self) -> list[str] | None:
         if self.vault.variable_names is not None:
             return self.vault.variable_names
