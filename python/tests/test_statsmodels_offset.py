@@ -167,11 +167,24 @@ def test_ordinal_gee_without_offset():
     assert datagrid(model=mod).height == 1
 
 
+def test_truncated_rows_keep_their_offset():
+    # TruncatedLFPoisson drops the rows of y = 0 without recording them
+    d = dat.assign(x=dat["x"].mask(dat.index % 17 == 0))
+    assert (d["y"] == 0).any() and d["x"].isna().any()
+    mod = TruncatedLFPoisson.from_formula(
+        "y ~ x", d, truncation=0, offset=np.log(d["t"])
+    ).fit(disp=0)
+    p = predictions(mod)
+    assert p.height == mod.model.endog.shape[0]
+    np.testing.assert_allclose(p["estimate"], mod.predict(), rtol=1e-12)
+
+
 def test_unmatched_offset_rows_raise():
-    # TruncatedLFPoisson drops rows of y = 0, which cannot be matched to the data
-    mod = TruncatedLFPoisson.from_formula("y ~ x", dat, truncation=0, **offset)
+    mod = count_fits["glm offset"]()
+    # A dropped row that the data does not lack
+    mod.model.data.missing_row_idx = [0]
     with pytest.raises(ValueError, match="could not match"):
-        predictions(mod.fit(disp=0))
+        predictions(mod)
 
 
 def test_newdata_with_missing_offset_raises():

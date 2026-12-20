@@ -113,12 +113,23 @@ class ModelStatsmodels(ModelAbstract):
             # drops rows with missing values, in the offset too.
             dropped = getattr(model.model.data, "missing_row_idx", None) or []
             nobs = len(next(iter(offsets.values())))
-            if vault.modeldata.height - len(dropped) != nobs:
+            # Truncated count models then drop the rows at or below the
+            # truncation point, without recording them. ``data.endog`` still
+            # has these rows.
+            truncation = getattr(model.model, "truncation", None)
+            fitted = None
+            if truncation is not None:
+                fitted = np.asarray(model.model.data.endog).ravel() > truncation
+            if vault.modeldata.height - len(dropped) != (
+                nobs if fitted is None else len(fitted)
+            ):
                 # GEE drops the rows missing in its formula without recording
                 # them, and records the others among the rows that remain.
                 vault.modeldata = fml.listwise_deletion(vault.formula, vault.modeldata)
             keep = np.delete(np.arange(vault.modeldata.height), dropped)
             vault.modeldata = vault.modeldata[keep]
+            if fitted is not None and len(fitted) == vault.modeldata.height:
+                vault.modeldata = vault.modeldata.filter(pl.Series(fitted))
             if vault.modeldata.height != nobs:
                 raise ValueError(
                     f"The offset or exposure of this {type(model.model).__name__} "

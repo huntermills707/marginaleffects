@@ -94,7 +94,7 @@ def datagrid(
         The function to be applied to other variable types.
     * **kwargs
         * Named arguments where the name is the variable name and the value is a list of values to use in the grid. If a variable is not specified, it is set to its mean or mode depending on the `grid_type` argument.
-        * For a statsmodels model fit with `offset=` or `exposure=`, the columns `(offset)` and `(exposure)` hold them, at their mean by default. `**{"(exposure)": 1}` gives estimates per unit of exposure.
+        * For a statsmodels model fit with `offset=` or `exposure=`, the columns `(offset)` and `(exposure)` hold them, at their mean by default. `**{"(exposure)": 1}` gives estimates per unit of exposure. They do not follow the variables they were computed from: to change `t` in `offset=np.log(t)`, set `(offset)` too.
 
     ## Returns
     (polars.DataFrame)

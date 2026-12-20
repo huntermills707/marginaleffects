@@ -114,6 +114,10 @@ Bug fixes:
   exposure. A `newdata` without these columns, such as the original data
   frame, now raises an error instead of using offset 0: omit `newdata`, build
   it with `datagrid(model=m, ...)`, or add the columns.
+  These columns hold numbers, so they do not follow the variable an offset
+  was computed from: a `newdata` that changes `t` in `offset=np.log(t)` must
+  set `(offset)` too. Truncated count models (`TruncatedLFPoisson`, ...) with
+  an offset match the rows they keep above the truncation point.
 * `"lift"` and custom comparisons of a factor with more than two levels
   averaged its contrasts together, because they shared one label.
 * Boolean variables ignored requests for reversed contrasts, such as
