@@ -163,6 +163,20 @@ def test_unmatched_offset_rows_raise():
 
 def test_newdata_with_missing_offset_raises():
     mod = count_fits["glm offset"]()
-    grid = pl.DataFrame({"x": [0.0, 0.0], "trt": [0, 1], "(offset)": [0.0, None]})
-    with pytest.raises(ValueError, match="no missing value"):
-        predictions(mod, newdata=grid)
+    for missing in [None, np.nan]:
+        grid = pd.DataFrame(
+            {"x": [0.0, 0.0], "trt": [0, 1], "(offset)": [0.0, missing]}
+        )
+        with pytest.raises(ValueError, match="no missing value"):
+            predictions(mod, newdata=grid)
+        with pytest.raises(ValueError, match="no missing value"):
+            predictions(mod, newdata=pl.from_pandas(grid, nan_to_null=False))
+
+
+def test_unit_exposure_kept():
+    mod = smf.glm("y ~ x + trt", dat, family=poisson, exposure=np.ones(len(dat))).fit()
+    one, two = (
+        predictions(mod, newdata=datagrid(model=mod, x=[0.0], **{"(exposure)": e}))
+        for e in (1, 2)
+    )
+    np.testing.assert_allclose(two["estimate"], 2 * one["estimate"])

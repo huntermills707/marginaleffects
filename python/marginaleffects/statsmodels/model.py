@@ -62,14 +62,17 @@ def _offset_columns(model):
     itself, so that a grid holds it at its mean, and ``1`` means per unit.
     Models whose ``predict()`` lacks the keyword ignore it when fitting too
     (OLS, MNLogit, Logit's exposure), so it is ignored here, as is an offset
-    of zeros (OrdinalGEE stores one even when none is given).
+    of zeros (OrdinalGEE stores one even when none is given). An exposure of
+    ones is kept, so that a grid can set another.
     """
     accepted = inspect.signature(model.model.predict).parameters
     nobs = np.shape(model.model.endog)[0]
     out = {}
     for keyword, column in OFFSET_COLUMNS.items():
         value = getattr(model.model, keyword, None)
-        if value is None or keyword not in accepted or not np.any(value):
+        if value is None or keyword not in accepted:
+            continue
+        if keyword == "offset" and not np.any(value):
             continue
         # OrderedModel accepts a scalar offset.
         value = np.broadcast_to(np.asarray(value, dtype=float), (nobs,))
@@ -177,6 +180,11 @@ class ModelStatsmodels(ModelAbstract):
             offset += newdata["(offset)"].to_numpy()
         if "(exposure)" in columns:
             offset += np.log(newdata["(exposure)"].to_numpy())
+        if not np.isfinite(offset).all():
+            raise ValueError(
+                f"The columns {columns} of `newdata` must have no missing value, "
+                "and the exposure must be positive."
+            )
         return np.column_stack([np.asarray(exog, dtype=float), offset])
 
     def _get_design(self, newdata: pl.DataFrame):
