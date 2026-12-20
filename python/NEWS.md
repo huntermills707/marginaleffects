@@ -110,6 +110,10 @@ Bug fixes:
   at offset 0 (exposure 1). The fitted offset and exposure are now kept in
   columns `(offset)` and `(exposure)` of the model data, so each row keeps its
   own, and a `datagrid()` holds them at their mean.
+  `datagrid(model=m, **{"(exposure)": 1})` gives estimates per unit of
+  exposure. A `newdata` without these columns, such as the original data
+  frame, now raises an error instead of using offset 0: omit `newdata`, build
+  it with `datagrid(model=m, ...)`, or add the columns.
 * `"lift"` and custom comparisons of a factor with more than two levels
   averaged its contrasts together, because they shared one label.
 * Boolean variables ignored requests for reversed contrasts, such as

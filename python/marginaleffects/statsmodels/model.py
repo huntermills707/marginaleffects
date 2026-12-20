@@ -111,15 +111,14 @@ class ModelStatsmodels(ModelAbstract):
         if offsets:
             # Keep the rows statsmodels fit, so that each has its offset. It
             # drops rows with missing values, in the offset too.
-            dropped = getattr(model.model.data, "missing_row_idx", None)
-            if dropped is not None:
-                keep = np.delete(np.arange(vault.modeldata.height), dropped)
-                vault.modeldata = vault.modeldata[keep]
+            dropped = getattr(model.model.data, "missing_row_idx", None) or []
             nobs = len(next(iter(offsets.values())))
-            if vault.modeldata.height != nobs:
-                # GEE drops rows with missing values itself, and does not
-                # record them.
+            if vault.modeldata.height - len(dropped) != nobs:
+                # GEE drops the rows missing in its formula without recording
+                # them, and records the others among the rows that remain.
                 vault.modeldata = fml.listwise_deletion(vault.formula, vault.modeldata)
+            keep = np.delete(np.arange(vault.modeldata.height), dropped)
+            vault.modeldata = vault.modeldata[keep]
             if vault.modeldata.height != nobs:
                 raise ValueError(
                     f"The offset or exposure of this {type(model.model).__name__} "

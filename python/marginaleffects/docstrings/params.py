@@ -411,7 +411,9 @@ The fitted model includes additional attributes:
 - data: The processed data after listwise deletion.
 - formula: The original formula string.
 - formula_engine: Set to "statsmodels".
-- model: The fitted statsmodels model object."""
+- model: The fitted statsmodels model object.
+
+statsmodels formulas have no `offset()` term, so for a model fit with `offset=` or `exposure=`, marginaleffects keeps them in the columns `(offset)` and `(exposure)` of the model data. `(exposure)` holds the exposure itself, not its log. A `newdata` must include these columns: build it with `datagrid(model=...)`, which holds them at their mean, and use `datagrid(model=mod, **{"(exposure)": 1})` for estimates per unit of exposure."""
 
 MODELS_NOTES_SKLEARN = """\
 ## Notes

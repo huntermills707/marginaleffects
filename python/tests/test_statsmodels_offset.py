@@ -146,6 +146,19 @@ def test_gee_missing_rows():
     np.testing.assert_allclose(predictions(mod)["estimate"], mod.fittedvalues)
 
 
+@pytest.mark.parametrize("column", ["t", "g"])
+def test_gee_missing_rows_after_formula_rows(column):
+    # GEE drops row 3 (formula) without recording it, then records row 150
+    # (exposure or groups) by its position among the remaining rows.
+    d = dat.assign(g=(np.arange(len(dat)) // 10).astype(float))
+    d.loc[[3], "x"] = np.nan
+    d.loc[[150], column] = np.nan
+    mod = smf.gee(
+        "y ~ x + trt", groups="g", data=d, family=poisson, exposure=d["t"]
+    ).fit()
+    np.testing.assert_allclose(predictions(mod)["estimate"], mod.fittedvalues)
+
+
 def test_ordinal_gee_without_offset():
     # statsmodels stores an offset of zeros for OrdinalGEE. Its predictions
     # fail on main for another reason; its grid works.
